@@ -1,7 +1,9 @@
 package com.example.engineeringDigest.controller;
 
 import com.example.engineeringDigest.entity.JournalEntity;
+import com.example.engineeringDigest.entity.User;
 import com.example.engineeringDigest.service.JournalService;
+import com.example.engineeringDigest.service.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,20 +17,37 @@ public class JournalController {
     @Autowired
     private JournalService journalService;
 
-    @GetMapping
-    private ResponseEntity<?> getAllJournals() {
+    @Autowired
+    private UserService userService;
+
+    @GetMapping("all")
+    public ResponseEntity<?> getAllJournals() {
         return new ResponseEntity<>(journalService.getAllJournals(), HttpStatus.OK);
     }
 
-    @PostMapping
-    private ResponseEntity<?> createJournal(@RequestBody JournalEntity journal) {
-        journalService.createJournal(journal);
-        return new ResponseEntity<>(HttpStatus.CREATED);
+    @GetMapping("{username}")
+    public ResponseEntity<?> getAllJournalsOfUser(@PathVariable String username) {
+        User user = userService.findByUserName(username);
+        return new ResponseEntity<>(user.getJournals(), HttpStatus.OK);
     }
 
-    @GetMapping("/{id}")
-    private ResponseEntity<JournalEntity> getById(@PathVariable ObjectId id) {
-       Optional<JournalEntity> journalEntity = journalService.getJournalById(id);
+    @PostMapping("{username}")
+    public ResponseEntity<?> createJournal(@RequestBody JournalEntity journal , @PathVariable String username) {
+        User user = userService.findByUserName(username);
+        if(user != null) {
+            user.getJournals().add(journal);
+            journalService.createJournal(journal);
+            userService.createUser(user);
+            return new ResponseEntity<>(journal, HttpStatus.CREATED);
+
+        }
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+
+    }
+
+    @GetMapping("id/{myid}")
+    public ResponseEntity<JournalEntity> getById(@PathVariable ObjectId myid) {
+       Optional<JournalEntity> journalEntity = journalService.getJournalById(myid);
        if (journalEntity.isPresent()) {
            return new ResponseEntity<>(journalEntity.get(), HttpStatus.OK);
        } else {
@@ -37,17 +56,12 @@ public class JournalController {
     }
 
     @DeleteMapping("/{id}")
-    private ResponseEntity<?> deleteJournalById(@PathVariable ObjectId id) {
-        boolean deleted = journalService.deleteJournalById(id);
-        if (deleted) {
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public ResponseEntity<?> deleteJournalById(@PathVariable ObjectId id) {
+        //Need to delete the journal from the user's list as well
     }
 
     @PutMapping("/{id}")
-    private ResponseEntity<?> updateJournalById(@PathVariable ObjectId id, @RequestBody JournalEntity updatedJournal) {
+    public ResponseEntity<?> updateJournalById(@PathVariable ObjectId id, @RequestBody JournalEntity updatedJournal) {
         boolean updated = journalService.updatejournal(id, updatedJournal);
         if (updated) {
             return new ResponseEntity<>(HttpStatus.OK);
