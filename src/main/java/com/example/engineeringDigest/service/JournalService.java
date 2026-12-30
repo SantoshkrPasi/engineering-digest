@@ -10,7 +10,7 @@ public interface JournalService {
     
     List<JournalEntity> getAllJournals();
 
-    boolean createJournal(JournalEntity journal);
+    boolean createJournal(JournalEntity journal ,String username);
 
     boolean deleteJournalById(ObjectId id);
 

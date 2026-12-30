@@ -33,16 +33,16 @@ public class JournalController {
 
     @PostMapping("{username}")
     public ResponseEntity<?> createJournal(@RequestBody JournalEntity journal , @PathVariable String username) {
-        User user = userService.findByUserName(username);
-        if(user != null) {
-            user.getJournals().add(journal);
-            journalService.createJournal(journal);
-            userService.createUser(user);
-            return new ResponseEntity<>(journal, HttpStatus.CREATED);
-
+        try {
+            journalService.createJournal(journal,username);
+            return new ResponseEntity<>(HttpStatus.CREATED);
         }
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-
+        catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(e.getMessage());
+        }
     }
 
     @GetMapping("id/{myid}")
@@ -55,9 +55,23 @@ public class JournalController {
        }
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteJournalById(@PathVariable ObjectId id) {
+    @DeleteMapping("{username}/{id}")
+    public ResponseEntity<?> deleteJournalById(@PathVariable String username, @PathVariable ObjectId id) {
         //Need to delete the journal from the user's list as well
+        Optional<JournalEntity> journalEntity = journalService.getJournalById(id);
+        if (journalEntity.isPresent()) {
+            User user = userService.findByUserName(username);
+            if (user != null) {
+                user.getJournals().remove(journalEntity.get());
+                userService.createUser(user);
+                journalService.deleteJournalById(id);
+                return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            } else {
+                return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            }
+        } else {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
     }
 
     @PutMapping("/{id}")
